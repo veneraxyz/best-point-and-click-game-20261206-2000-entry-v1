@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mara and the Clockwork Owl</title>
+<style>
+  :root {
+    --ink: #2b1d12;
+    --parchment: #f6e7c8;
+    --brass: #c9a227;
+    --brass-dark: #8a6d1f;
+    --teal: #2f6f6a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #17100a; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, 'Times New Roman', serif; color: var(--ink);
+  }
+  #stage {
+    position: relative; width: 1280px; height: 720px;
+    overflow: hidden; background: #241a10;
+    box-shadow: 0 0 60px rgba(0, 0, 0, .8);
+  }
+  #scene { position: absolute; inset: 0; display: block; }
+  #title {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    color: #f3dfae; font-size: 26px; letter-spacing: 3px; text-transform: uppercase;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .9); pointer-events: none; white-space: nowrap;
+  }
+  #title small { display: block; text-align: center; font-size: 12px; letter-spacing: 5px; color: #d9b96a; }
+  .hotspot {
+    position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+    border-radius: 50%; cursor: pointer; z-index: 5;
+    border: 3px solid rgba(255, 226, 138, .95);
+    background: radial-gradient(circle, rgba(255, 226, 138, .35), rgba(255, 226, 138, .05) 70%);
+    box-shadow: 0 0 18px rgba(255, 214, 110, .55);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  .hotspot:hover, .hotspot.armed {
+    background: radial-gradient(circle, rgba(255, 240, 170, .65), rgba(255, 226, 138, .15) 70%);
+    box-shadow: 0 0 30px rgba(255, 226, 138, .95);
+    transform: scale(1.12);
+  }
+  .hotspot::after {
+    content: ""; position: absolute; inset: 22px; border-radius: 50%;
+    background: rgba(255, 240, 180, .9);
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 12px rgba(255, 214, 110, .35); }
+    50% { box-shadow: 0 0 26px rgba(255, 214, 110, .8); }
+  }
+  .hotspot .tip {
+    position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%);
+    background: rgba(20, 12, 5, .92); color: #ffe9a8; font-size: 14px;
+    padding: 5px 10px; border-radius: 6px; border: 1px solid var(--brass);
+    white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s;
+  }
+  .hotspot:hover .tip, .hotspot.armed .tip { opacity: 1; }
+  #dialog {
+    position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%);
+    width: 860px; min-height: 74px; z-index: 6;
+    background: linear-gradient(180deg, rgba(43, 29, 18, .96), rgba(28, 18, 10, .96));
+    border: 2px solid var(--brass); border-radius: 10px;
+    padding: 12px 18px 12px 84px; color: var(--parchment);
+  }
+  #dialog .portrait {
+    position: absolute; left: 12px; top: 10px; width: 56px; height: 56px;
+    border-radius: 50%; border: 2px solid var(--brass);
+    background: radial-gradient(circle at 35% 30%, #f0c98a, #b57e4e 70%);
+  }
+  #dialog .portrait::after {
+    content: ""; position: absolute; left: 14px; top: 26px; width: 28px; height: 16px;
+    border-radius: 0 0 14px 14px; background: #5b3a22;
+  }
+  #dialog .who { color: #ffd97a; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+  #dialog .line { font-size: 19px; line-height: 1.35; font-style: italic; margin-top: 3px; }
+  #inventory {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    z-index: 6; display: flex; gap: 14px; align-items: center;
+    background: rgba(20, 12, 5, .9); border: 2px solid var(--brass-dark);
+    border-radius: 12px; padding: 8px 16px;
+  }
+  #inventory .label {
+    color: #d9b96a; font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+  }
+  .slot {
+    width: 62px; height: 62px; border-radius: 10px; cursor: pointer;
+    border: 2px solid #6b4f2a; background: #3a2a18;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #ffe9a8; font-size: 11px; gap: 2px;
+  }
+  .slot:hover { border-color: var(--brass); }
+  .slot.selected {
+    border-color: #ffe27a; background: #5a421f;
+    box-shadow: 0 0 16px rgba(255, 226, 138, .8);
+  }
+  .slot .icon { font-size: 26px; line-height: 1; }
+  .slot.used { opacity: .35; }
+  #hint {
+    position: absolute; right: 16px; bottom: 16px; z-index: 6;
+    color: #cbb27a; font-size: 12px; font-style: italic; text-align: right;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .9); pointer-events: none;
+  }
+  #win {
+    position: absolute; inset: 0; z-index: 8; display: none;
+    align-items: center; justify-content: center; flex-direction: column;
+    background: radial-gradient(circle, rgba(255, 214, 110, .28), rgba(10, 6, 2, .72));
+    color: #ffe9a8; text-align: center;
+  }
+  #win.show { display: flex; }
+  #win h2 { font-size: 44px; letter-spacing: 2px; text-shadow: 0 3px 14px rgba(0, 0, 0, .9); }
+  #win p { font-size: 20px; font-style: italic; margin-top: 10px; max-width: 620px; }
+  #win button {
+    margin-top: 22px; font-family: inherit; font-size: 18px; cursor: pointer;
+    background: var(--brass); color: #241a08; border: none; border-radius: 8px;
+    padding: 10px 26px; font-weight: bold;
+  }
+  #win button:hover { background: #e0b93a; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="scene" width="1280" height="720"></canvas>
+    <div id="title">Mara &amp; the Clockwork Owl<small>A point-and-click tale</small></div>
+    <div id="hotspots"></div>
+    <div id="dialog">
+      <div class="portrait" aria-hidden="true"></div>
+      <div class="who">Mara, clockmaker</div>
+      <div class="line" id="dialog-line">The owl clock stopped at midnight, and the morning never came. Help me wake the workshop.</div>
+    </div>
+    <div id="inventory"><span class="label">Satchel</span></div>
+    <div id="hint">Click a glowing ring to look closer.<br>Pick an object, then click where it belongs.</div>
+    <div id="win">
+      <h2>The workshop hums again</h2>
+      <p id="win-line">The owl chimes, the golden gear turns, and morning spills through the round window at last.</p>
+      <button id="again" type="button">Play again</button>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
